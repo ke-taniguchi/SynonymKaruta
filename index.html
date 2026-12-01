@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="お題の英単語・英熟語の類語を札から取る、一人用のタイム勝負ゲーム。">
+<title>類語かるた</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+</style>
+<style>
+/* Layout: one column. Scoreboard on top, the called word in the middle, the field of fuda below. */
+:root{
+  --bg:#E7ECE8; --surface:#F6F8F5; --ink:#16211D; --muted:#566660; --line:#C6D0CA;
+  --p1:#1F6B57; --p1-soft:#D3E7DF; --p2:#3B4C9B; --p2-soft:#DADFF3;
+  --stamp:#C23A2B; --card:#FFFFFF; --card-edge:#B4C0B9; --shadow:rgba(22,33,29,.12);
+  --f-ui:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-card:"Newsreader",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1613; --surface:#172019; --ink:#E6EEE9; --muted:#93A39B; --line:#2A3A33;
+  --p1:#4DBA98; --p1-soft:#1B3A31; --p2:#93A1FF; --p2-soft:#232B52;
+  --stamp:#FF7F6C; --card:#1E2A24; --card-edge:#3A4D44; --shadow:rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1613; --surface:#172019; --ink:#E6EEE9; --muted:#93A39B; --line:#2A3A33;
+  --p1:#4DBA98; --p1-soft:#1B3A31; --p2:#93A1FF; --p2-soft:#232B52;
+  --stamp:#FF7F6C; --card:#1E2A24; --card-edge:#3A4D44; --shadow:rgba(0,0,0,.4); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:60rem;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap .wrap{width:100%;margin:0}
+h1,h2,h3{font-family:var(--f-disp);font-weight:800;margin:0;text-wrap:balance;line-height:1.25}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:1.9rem;letter-spacing:.08em}
+.brand span{color:var(--muted);font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-size:1.2rem}
+.lead{color:var(--muted);max-width:42rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field>.lab{font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+input[type=text]{background:var(--card);border:1px solid var(--card-edge);border-radius:4px;padding:10px 12px;min-width:0;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--card);border:1px solid var(--card-edge);border-radius:4px;padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--p1);border-color:var(--p1);color:#fff;font-weight:700}
+:root[data-theme="dark"] .seg button[aria-pressed=true]{color:#06130E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed=true]{color:#06130E}}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--p1)}
+.btn{background:var(--card);border:1px solid var(--card-edge);border-radius:4px;padding:10px 18px;cursor:pointer;font-weight:700;min-height:44px}
+.btn.primary{background:var(--p1);border-color:var(--p1);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#06130E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#06130E}}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:.85rem;color:var(--muted)}
+.note.err{color:var(--stamp)}
+.rules{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:.9rem}
+.rules b{color:var(--stamp)}
+.code{font-family:var(--f-card);font-weight:600;font-size:3rem;letter-spacing:.35em;padding-left:.35em;color:var(--p1)}
+/* game */
+.board{display:grid;grid-template-columns:1fr;gap:10px}
+.pl{background:var(--surface);border:2px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pl[data-p="0"]{--pc:var(--p1);--ps:var(--p1-soft)}
+.pl[data-p="1"]{--pc:var(--p2);--ps:var(--p2-soft)}
+.pl.on{border-color:var(--pc);background:var(--ps)}
+.pl .nm{font-weight:700;color:var(--pc);overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl .turn{font-size:.7rem;letter-spacing:.1em;background:var(--pc);color:var(--bg);padding:0 6px;border-radius:2px}
+.pl .tm{font-family:var(--f-card);font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.pl .meta{font-size:.8rem;color:var(--muted)}
+.call{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.call .lab{font-size:.8rem;color:var(--muted);letter-spacing:.08em}
+.call .word{font-family:var(--f-card);font-weight:600;font-size:clamp(2rem,7vw,3.2rem);line-height:1.15;overflow-wrap:anywhere}
+.call .sub{min-height:1.6em;color:var(--muted);font-size:.9rem}
+.call .sub.ok{color:var(--p1);font-weight:700}
+.bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7.2rem),1fr));gap:10px}
+.fuda{position:relative;min-height:4.8rem;background:var(--card);border:1px solid var(--card-edge);border-radius:3px;box-shadow:0 2px 0 var(--card-edge);
+  display:grid;place-items:center;text-align:center;padding:.7rem .5rem;cursor:pointer;font-family:var(--f-card);font-weight:600;font-size:1.12rem;line-height:1.25;
+  overflow-wrap:anywhere;transition:transform .12s}
+.fuda::after{content:"";position:absolute;inset:4px;border:1px solid var(--line);border-radius:2px;pointer-events:none}
+.grid.mine .fuda:not(:disabled):hover{transform:translateY(-2px)}
+.grid:not(.mine) .fuda{cursor:default}
+.fuda:disabled{cursor:default}
+.fuda.taken{opacity:.5;box-shadow:none;border-color:var(--pc);background:var(--ps)}
+.fuda[data-o="0"]{--pc:var(--p1);--ps:var(--p1-soft)}
+.fuda[data-o="1"]{--pc:var(--p2);--ps:var(--p2-soft)}
+.fuda.wrong{border-color:var(--stamp);color:var(--stamp);animation:shake .3s}
+.fuda .tag{position:absolute;top:5px;right:7px;font-family:var(--f-ui);font-size:.68rem;font-weight:700;letter-spacing:.04em;z-index:1}
+.fuda.taken .tag{color:var(--pc)}
+.fuda.wrong .tag{color:var(--stamp)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.fuda{transition:none}.fuda.wrong{animation:none}}
+/* ranking */
+.rank3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:14px}
+.rk{background:var(--card);border:1px solid var(--card-edge);border-radius:4px;padding:10px 12px;min-width:0}
+.rk h3{font-size:1rem;margin-bottom:6px}
+.rk[data-k="easy"] h3{color:var(--p1)}
+.rk[data-k="normal"] h3{color:var(--p2)}
+.rk[data-k="hard"] h3{color:var(--stamp)}
+.rk ol{list-style:none;margin:0;padding:0}
+.rk li{display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.rk li:first-child{border-top:0}
+.rk .no{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
+.rk li:nth-child(-n+3) .no{color:var(--ink);font-weight:700}
+.rk .nm{overflow-wrap:anywhere}
+.rk .sc{font-family:var(--f-card);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk .ms{grid-column:2/4;color:var(--muted);font-size:.75rem;margin-top:-4px}
+.rk .none{color:var(--muted);font-size:.85rem;padding:6px 0}
+/* result */
+.banner{font-size:clamp(1.6rem,5vw,2.4rem)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:.8rem;color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}
+.review{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.review li{display:grid;grid-template-columns:1.6rem 1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.review .k{color:var(--muted);font-variant-numeric:tabular-nums}
+.review .w{font-family:var(--f-card);font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.review .ja{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.review .t{font-variant-numeric:tabular-nums;text-align:right;font-size:.9rem;white-space:nowrap}
+.review .t b{color:var(--stamp)}
+.review .oth{grid-column:2/4;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><h1>類語かるた</h1><span>Synonym Karuta</span></div>
+
+  <section id="s-menu" class="wrap" style="gap:18px">
+    <div class="panel">
+      <p class="lead">お題の言葉が出たら、並んだ札から同じ意味の言葉を取ります。すべての札を取り終えるまでの合計タイムを縮めましょう。</p>
+      <ul class="rules">
+        <li>お題が出た瞬間から、正解の札を取るまでのタイムを計ります。</li>
+        <li>間違った札を取ると <b>+5秒</b>。正解するまで同じお題が続きます。</li>
+        <li>札の言葉は英単語と英熟語が混ざっています。</li>
+      </ul>
+      <div class="two">
+        <div class="field"><span class="lab">札の枚数（問題数）</span><div class="seg" id="seg-n" role="group" aria-label="札の枚数">
+          <button type="button" data-v="8" aria-pressed="false">8枚</button>
+          <button type="button" data-v="12" aria-pressed="true">12枚</button>
+          <button type="button" data-v="16" aria-pressed="false">16枚</button></div></div>
+      </div>
+      <div class="field"><span class="lab">問題のレベル</span><div class="seg" id="seg-lv" role="group" aria-label="問題のレベル">
+        <button type="button" data-v="easy" aria-pressed="false">やさしい</button>
+        <button type="button" data-v="normal" aria-pressed="true">ふつう</button>
+        <button type="button" data-v="hard" aria-pressed="false">むずかしい</button></div>
+        <p class="note" id="lv-note"></p><p class="note" id="best-note"></p></div>
+      <label class="chk"><input type="checkbox" id="hint"> お題の日本語の意味をヒントとして表示する</label>
+      <div class="row"><button class="btn primary" id="b-cpu" type="button">ゲームを始める</button></div>
+    </div>
+    <div class="panel" id="rank-panel">
+      <h2>ランキング</h2>
+      <p class="note" id="rank-sub"></p>
+      <div class="rank3" id="rank3"></div>
+      <p class="note" id="rank-src"></p>
+    </div>
+  </section>
+
+  <section id="s-game" class="wrap" style="gap:14px" hidden>
+    <div class="board" id="board"></div>
+    <div class="call">
+      <span class="lab" id="round-lab"></span>
+      <div class="word" id="word"></div>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="grid" id="grid" role="group" aria-label="札"></div>
+    <div class="bar"><span class="note" id="status"></span><button class="btn" id="b-quit" type="button">やめる</button></div>
+  </section>
+
+  <section id="s-result" class="wrap" style="gap:18px" hidden>
+    <div class="panel">
+      <h2 class="banner" id="r-banner"></h2>
+      <div class="scroll"><table><thead><tr><th>項目</th><th>結果</th></tr></thead><tbody id="r-body"></tbody></table></div>
+      <div class="field" id="reg"><label for="reg-name">ランキングに登録する名前</label>
+        <div class="row"><input id="reg-name" type="text" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off" style="max-width:15rem"><button class="btn primary" id="b-reg" type="button">ランキングに登録</button></div>
+        <p class="note" id="reg-note"></p></div>
+      <div class="row"><button class="btn primary" id="b-again" type="button">もう一度</button><button class="btn" id="b-menu" type="button">メニューへ</button></div>
+      <p class="note" id="r-note"></p>
+    </div>
+    <div class="panel"><h2>答え合わせ</h2><ol class="review" id="review"></ol></div>
+  </section>
+</div>
+
+<script>
+/* ===== 設定 =====
+   Apps Script のウェブアプリURLを、下の引用符の間に貼り付けます。
+   空のままなら、単語は内蔵データ、ランキングはこの端末だけの記録になります。
+   例: var SHEET_URL = "https://script.google.com/macros/s/xxxxxxxx/exec"; */
+var SHEET_URL = "https://script.google.com/macros/s/AKfycby0Z7B1QbZAHqMZKPXLWoMvzAVlq53ub3GTDr3afXFBRIr-ZQwngpRJOH-MRxbrNCA/exec";
+</script>
+<script>
+var RAW_EASY=`大きい|big;large;huge;great
+小さい|small;little;tiny
+速い|fast;quick;speedy
+始める|begin;start;get started
+終わる|finish;end;come to an end;be over
+助ける|help;give a hand;lend a hand
+美しい|beautiful;pretty;lovely
+うれしい|happy;glad;pleased;cheerful
+悲しい|sad;unhappy;blue
+疲れた|tired;worn out;very tired
+賢い|clever;smart;bright;wise
+難しい|difficult;hard;tough
+簡単な|easy;simple;a piece of cake
+変わった|strange;odd;unusual
+たくさんの|many;a lot of;lots of;plenty of
+少し|a little;a bit;a little bit
+すぐに|soon;at once;right away;immediately
+たぶん|maybe;perhaps;probably
+本当に|really;truly;actually;in fact
+話す|speak;talk;chat;have a talk
+急ぐ|hurry;be in a hurry;hurry up;rush
+続ける|continue;go on;keep on
+戻る|return;come back;go back;get back
+選ぶ|choose;pick;select
+決める|decide;make up one's mind
+答える|answer;reply;give an answer
+欲しい|want;would like;wish for
+好き|like;love;be fond of
+嫌い|hate;dislike;can't stand
+驚いた|surprised;shocked;amazed
+退屈な|boring;dull;not interesting
+楽しい|interesting;exciting;fun;enjoyable
+静かな|quiet;silent;calm
+うるさい|noisy;loud;full of noise
+きれいな|clean;neat;tidy
+汚い|dirty;unclean;not clean
+お金持ちの|rich;wealthy;well-off
+危険な|dangerous;risky;unsafe
+安全な|safe;secure;harmless
+はっきりした|clear;plain;obvious
+ふつうの|usual;ordinary;common;normal
+めったにない|seldom;rarely;not often;hardly ever
+必要な|necessary;needed;required
+部分|part;piece;section
+方法|way;method;how to
+試験|exam;test;quiz
+会議|meeting;conference;gathering
+旅行|trip;journey;tour;travel
+贈り物|gift;present
+お金|money;cash
+仕事|job;work;occupation
+問題|problem;trouble;issue
+機会|chance;opportunity;occasion
+目標|goal;aim;target
+やめる|stop;quit;give up
+着く|arrive;get to;reach;come to
+去る|leave;go away
+作る|make;build;create
+現れる|appear;show up;come out
+試す|try;have a try;give it a try
+有名な|famous;well-known;popular
+安い|cheap;inexpensive;low-priced
+高い|expensive;costly;high-priced
+近い|near;close;nearby
+遠い|far;distant;far away
+親切な|kind;nice;friendly;gentle
+正直な|honest;truthful;frank
+勇敢な|brave;courageous;bold
+見つける|find;discover;come across;find out
+集める|collect;gather;get together
+壊す|break;destroy;ruin
+直す|fix;repair;mend
+守る|protect;defend;guard;keep safe
+理解する|understand;get it;see what you mean
+説明する|explain;describe;tell about
+増える|increase;grow;go up;rise
+減る|decrease;go down;drop;fall
+許す|allow;permit;let
+走る|run;dash;race
+渡す|pass;hand;give;hand over`;
+var RAW_MID=`始める|begin;start;kick off;get started
+終える|finish;complete;conclude;wrap up
+諦める|give up;abandon;quit;surrender
+助ける|help;assist;aid;lend a hand
+延期する|postpone;delay;put off;push back
+調べる|examine;look into;check out;investigate
+尊敬する|respect;admire;look up to;think highly of
+許可する|permit;allow;authorize;give permission
+禁止する|forbid;prohibit;ban
+増える|increase;grow;rise;go up
+減る|decrease;drop;go down;fall
+理解する|understand;comprehend;figure out;make sense of
+説明する|explain;clarify;spell out;account for
+主張する|claim;insist;maintain;argue
+避ける|avoid;stay away from;keep away from;dodge
+続ける|continue;carry on;keep on;go on
+要求する|demand;require;call for;ask for
+言及する|mention;refer to;touch on;bring up
+保つ|keep;preserve;hold on to;keep up
+作る|create;produce;manufacture;build
+思いつく|come up with;think of;think up;make up
+現れる|appear;show up;turn up;come into view
+消える|disappear;vanish;fade away;go away
+試みる|try;attempt;make an effort;have a go
+重要な|important;significant;essential;crucial
+巨大な|huge;enormous;vast;gigantic
+素早い|fast;quick;rapid;swift
+難しい|difficult;hard;tough;challenging
+簡単な|easy;simple;effortless;straightforward
+奇妙な|strange;odd;weird;peculiar
+美しい|beautiful;gorgeous;stunning;lovely
+古い|old;ancient;old-fashioned;out of date
+新しい|new;fresh;brand-new;up-to-date
+うれしい|happy;glad;delighted;pleased
+悲しい|sad;unhappy;miserable;gloomy
+怒った|angry;furious;mad;annoyed
+疲れた|tired;exhausted;worn out;weary
+賢い|clever;smart;intelligent;bright
+愚かな|foolish;stupid;silly;unwise
+勇敢な|brave;courageous;fearless;bold
+正直な|honest;truthful;sincere;frank
+親切な|kind;generous;considerate;thoughtful
+十分な|enough;sufficient;adequate;plenty of
+不足|shortage;lack;shortfall;scarcity
+職業|job;occupation;profession;career
+問題|problem;issue;trouble;difficulty
+機会|chance;opportunity;occasion;opening
+利益|profit;gain;earnings;income
+利点|advantage;benefit;merit;plus
+欠点|disadvantage;drawback;downside;weak point
+結果|result;outcome;consequence;effect
+原因|cause;reason;source;origin
+計画|plan;scheme;strategy;project
+目標|goal;aim;objective;target
+心配する|worry;be concerned;be anxious;be worried about
+同意する|agree;consent;say yes;see eye to eye
+反対する|oppose;object;protest;be against
+取り除く|remove;eliminate;get rid of;take away
+壊す|destroy;ruin;wreck;demolish
+直す|repair;fix;mend;restore
+話す|speak;talk;converse;chat
+笑う|laugh;giggle;burst out laughing;crack up
+泣く|cry;weep;sob;burst into tears
+走る|run;dash;sprint;rush
+歩く|walk;stroll;wander;stride
+買う|buy;purchase;pick up;get
+売る|sell;put on sale;market;retail
+与える|give;provide;supply;hand over
+選ぶ|choose;select;pick;opt for
+決める|decide;determine;make up one's mind;settle on
+変える|change;alter;modify;adjust
+混ぜる|mix;blend;combine;stir
+分ける|divide;split;separate;break up
+集める|collect;gather;assemble;round up
+守る|protect;defend;guard;shield
+逃げる|escape;flee;run away;get away
+捕まえる|catch;capture;seize;arrest
+発見する|discover;find out;detect;come across
+現在の|current;modern;contemporary;present-day
+しばしば|often;frequently;repeatedly;again and again
+めったに〜ない|rarely;seldom;hardly ever;scarcely
+すぐに|immediately;at once;right away;promptly
+たぶん|perhaps;maybe;possibly;probably
+本当に|really;truly;indeed;actually
+完全に|completely;totally;entirely;fully
+約|about;approximately;roughly;around
+ほとんど|almost;nearly;practically;virtually
+しかしながら|however;nevertheless;still;even so
+したがって|therefore;thus;consequently;as a result
+さらに|moreover;furthermore;besides;in addition
+〜のせいで|because of;due to;owing to;thanks to
+〜に関して|regarding;concerning;with regard to;as for
+突然|suddenly;abruptly;all of a sudden;out of the blue
+ついに|finally;eventually;at last;in the end
+少し|slightly;somewhat;a bit;a little
+とても|extremely;highly;awfully;terribly
+褒める|praise;compliment;commend;speak highly of
+非難する|criticize;blame;condemn;find fault with
+約束する|promise;pledge;vow;give one's word
+疑う|doubt;suspect;distrust;be skeptical about
+頼る|rely on;depend on;count on;lean on
+参加する|participate in;take part in;join in;get involved in
+住む|live;reside;dwell;inhabit
+断る|refuse;reject;decline;turn down
+受け入れる|accept;welcome;embrace;take on
+満足した|satisfied;content;fulfilled;gratified
+緊張した|nervous;anxious;tense;uneasy
+驚いた|surprised;astonished;amazed;shocked
+退屈な|boring;dull;tedious;monotonous
+面白い|interesting;fascinating;intriguing;exciting
+騒がしい|noisy;loud;rowdy;deafening
+静かな|quiet;silent;hushed;peaceful
+清潔な|clean;spotless;tidy;neat
+汚い|dirty;filthy;grubby;unclean
+裕福な|rich;wealthy;affluent;well-off
+貧しい|poor;needy;impoverished;broke
+強い|strong;powerful;mighty;sturdy
+弱い|weak;feeble;frail;fragile
+危険な|dangerous;hazardous;risky;unsafe
+安全な|safe;secure;harmless;risk-free
+明らかな|obvious;clear;evident;apparent
+曖昧な|vague;ambiguous;unclear;hazy
+一般的な|common;ordinary;usual;typical
+まれな|rare;uncommon;scarce;infrequent
+必要な|necessary;needed;required;compulsory
+全体|whole;entire;total;overall
+部分|part;portion;section;piece
+方法|method;way;means;approach
+習慣|habit;custom;routine;practice
+能力|ability;capability;capacity;skill
+試験|exam;test;quiz;assessment
+会議|meeting;conference;assembly;gathering
+旅行|trip;journey;voyage;excursion
+贈り物|gift;present;offering;donation
+お金|money;cash;funds;capital`;
+var RAW_HARD=`始める|commence;embark on;initiate;set about
+終える|conclude;terminate;wrap up;round off
+諦める|abandon;relinquish;give in;throw in the towel
+延期する|postpone;defer;shelve;put off
+調べる|scrutinize;probe;delve into;look into
+尊敬する|revere;esteem;venerate;look up to
+見下す|despise;scorn;disdain;sneer at
+許可する|authorize;sanction;permit;grant permission
+禁止する|prohibit;outlaw;forbid;ban
+急増する|surge;soar;skyrocket;shoot up
+減少する|dwindle;diminish;taper off;fall off
+理解する|comprehend;grasp;fathom;make sense of
+説明する|elucidate;clarify;spell out;account for
+主張する|assert;contend;allege;maintain
+避ける|evade;shun;steer clear of;dodge
+粘り強く続ける|persist;persevere;carry on;keep at it
+要求する|necessitate;call for;exact;demand
+言及する|allude to;refer to;touch on;bring up
+保つ|retain;sustain;uphold;hold on to
+思いつく|devise;conceive;hit on;come up with
+現れる|emerge;materialize;turn up;surface
+消える|vanish;fade away;die out;cease to exist
+重要な|crucial;paramount;vital;of great importance
+巨大な|colossal;immense;gigantic;enormous
+小さな|minuscule;diminutive;pint-sized;petite
+のろい|sluggish;leisurely;unhurried;slow-moving
+奇妙な|peculiar;bizarre;eccentric;odd
+古い|obsolete;antiquated;archaic;out of date
+愚かな|senseless;absurd;ludicrous;preposterous
+勇敢な|valiant;intrepid;fearless;gutsy
+臆病な|timid;cowardly;fainthearted;spineless
+正直な|candid;frank;upfront;forthright
+十分な|sufficient;adequate;ample;abundant
+不足|dearth;scarcity;deficiency;shortfall
+利益|proceeds;earnings;gain;yield
+利点|merit;upside;asset;strong point
+欠点|drawback;downside;shortcoming;flaw
+結果|upshot;repercussion;consequence;end result
+原因|root cause;origin;underlying reason;source
+計画|blueprint;scheme;game plan;master plan
+心配する|fret;lose sleep over;be apprehensive about;stress out
+同意する|concur;assent;acquiesce;see eye to eye
+反対する|object to;take issue with;dissent;be opposed to
+含む|encompass;comprise;incorporate;embrace
+取り除く|eradicate;do away with;weed out;get rid of
+破壊する|demolish;devastate;ravage;tear down
+修理する|mend;patch up;overhaul;put right
+じっと見る|gawk;gaze;peer at;fix one's eyes on
+笑う|chuckle;chortle;burst out laughing;crack up
+泣く|sob;bawl;burst into tears;shed tears
+ぶらぶら歩く|saunter;amble;stroll;wander
+買う|procure;snap up;pick up;purchase
+売る|peddle;vend;retail;put up for sale
+与える|furnish;bestow;hand over;supply
+手に入れる|acquire;land;get hold of;come by
+選ぶ|opt for;single out;elect;select
+決める|resolve;make up one's mind;settle on;determine
+変える|alter;tweak;revise;modify
+混ぜる|mingle;intermingle;stir together;jumble
+分ける|partition;sever;break up;divide
+集める|amass;accumulate;round up;assemble
+守る|safeguard;shield;guard;defend
+攻撃する|assault;lash out at;launch an attack on;raid
+捕まえる|apprehend;nab;seize;capture
+発見する|unearth;uncover;stumble on;come across
+現在の|prevailing;contemporary;present-day;existing
+繰り返し|repeatedly;time and again;over and over;again and again
+めったに〜ない|scarcely;hardly ever;once in a blue moon;seldom
+すぐに|promptly;straight away;in no time;instantly
+ありうる|conceivably;possibly;by any chance;potentially
+完全に|utterly;thoroughly;wholly;entirely
+約|circa;roughly;or so;approximately
+ほとんど|virtually;all but;practically;nearly
+それでも|nonetheless;all the same;that said;nevertheless
+したがって|accordingly;hence;consequently;for that reason
+さらに|furthermore;moreover;what is more;in addition
+にもかかわらず|notwithstanding;regardless of;in spite of;despite
+〜のために|owing to;on account of;by virtue of;due to
+〜に関して|pertaining to;with respect to;in relation to;as to
+突然|abruptly;all of a sudden;out of the blue;without warning
+結局|ultimately;eventually;in the long run;when all is said and done
+とても|exceedingly;awfully;terribly;remarkably
+切望する|yearn;crave;hanker after;thirst for
+称賛する|laud;commend;applaud;speak highly of
+非難する|denounce;censure;slam;find fault with
+約束する|pledge;vow;give one's word;undertake
+疑う|distrust;mistrust;have reservations about;be skeptical about
+頼る|bank on;lean on;count on;depend on
+住む|reside;dwell;inhabit;settle
+断る|rebuff;spurn;turn down;decline
+満足した|gratified;fulfilled;content;satisfied
+緊張した|jittery;on edge;uneasy;apprehensive
+驚いた|astounded;taken aback;startled;astonished
+退屈な|humdrum;mundane;tedious;monotonous
+面白い|captivating;engrossing;absorbing;intriguing
+騒がしい|boisterous;clamorous;rowdy;deafening
+静かな|hushed;noiseless;soundless;tranquil
+清潔な|immaculate;pristine;spotless;squeaky clean
+汚い|grimy;grubby;soiled;filthy
+裕福な|affluent;prosperous;well-to-do;loaded
+貧しい|destitute;impoverished;penniless;hard up
+強い|robust;sturdy;hardy;mighty
+弱い|feeble;frail;flimsy;delicate
+危険な|hazardous;perilous;treacherous;precarious
+安全な|risk-free;out of harm's way;secure;harmless
+明らかな|evident;self-evident;conspicuous;apparent
+曖昧な|ambiguous;equivocal;hazy;fuzzy
+一般的な|commonplace;run-of-the-mill;prevalent;widespread
+まれな|infrequent;few and far between;scarce;uncommon
+必要な|indispensable;imperative;mandatory;obligatory
+部分|segment;fraction;component;portion
+習慣|second nature;convention;routine;custom
+能力|aptitude;knack;competence;capacity
+試験|assessment;evaluation;examination;appraisal
+会議|summit;get-together;assembly;conference
+旅行|voyage;excursion;expedition;outing
+贈り物|token;offering;donation;contribution`;
+</script>
+<script>
+(function(){
+'use strict';
+var PEN=5000;
+var $=function(s){return document.querySelector(s);};
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+var S={menu:$('#s-menu'),game:$('#s-game'),result:$('#s-result')};
+function show(n){for(var k in S)S[k].hidden=(k!==n);}
+var KEYS=['easy','normal','hard'];
+var COUNTS=[8,12,16];
+var SHEET=(typeof SHEET_URL==='string')?SHEET_URL.trim():'';
+
+/* ---------- word databases: built-in copy, replaced by the spreadsheet when it answers ---------- */
+var RAWS={easy:RAW_EASY,normal:RAW_MID,hard:RAW_HARD};
+var CACHE={},SHEETDATA={};
+function groups(level){
+  if(SHEETDATA[level])return SHEETDATA[level];
+  if(!CACHE[level])CACHE[level]=RAWS[level].split('\n').map(function(l){return l.trim();}).filter(Boolean).map(function(l,i){
+    var p=l.split('|');return {id:i,ja:p[0],words:p[1].split(';').map(function(s){return s.trim();}).filter(Boolean)};
+  });
+  return CACHE[level];
+}
+function cleanGroups(list){
+  if(!Array.isArray(list))return null;
+  var out=[];
+  list.forEach(function(g){
+    if(!g||typeof g.ja!=='string'||!Array.isArray(g.words))return;
+    var w=g.words.filter(function(x){return typeof x==='string'&&x.trim();}).map(function(x){return x.trim();});
+    if(w.length>=2)out.push({id:out.length,ja:g.ja.trim(),words:w});
+  });
+  return out.length>=16?out:null;   /* 16 groups are needed for the largest game */
+}
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function build(n,level){
+  var rounds=shuffle(groups(level)).slice(0,n).map(function(g){
+    var w=shuffle(g.words);
+    return {gid:g.id,ja:g.ja,prompt:w[0],answer:w[1],all:g.words};
+  });
+  var cards=shuffle(rounds.map(function(x){return {text:x.answer,gid:x.gid};}));
+  return {rounds:rounds,cards:cards};
+}
+
+/* ---------- settings and personal bests (stored in this browser only) ---------- */
+var LVNAME={easy:'やさしい',normal:'ふつう',hard:'むずかしい'};
+var LVNOTE={easy:'中学卒業レベルの単語・熟語です（英検3級が目安）。',normal:'高校2年レベルの単語・熟語です（英検準2級が目安）。',hard:'大学受験レベルの単語・熟語です（英検2級が目安）。'};
+var cfg={n:12,level:'normal',hint:false,name:''};
+var best={},localRank={};
+try{var sv=JSON.parse(localStorage.getItem('ruigo-karuta')||'{}');
+  if(COUNTS.indexOf(sv.n)>=0)cfg.n=sv.n;
+  if(KEYS.indexOf(sv.level)>=0)cfg.level=sv.level;
+  cfg.hint=!!sv.hint;
+  if(typeof sv.name==='string')cfg.name=sv.name.slice(0,12);
+  var bv=JSON.parse(localStorage.getItem('ruigo-karuta-best')||'{}');
+  if(bv&&typeof bv==='object')best=bv;
+  var lr=JSON.parse(localStorage.getItem('ruigo-karuta-rank')||'{}');
+  if(lr&&typeof lr==='object')localRank=lr;}catch(e){}
+function saveCfg(){try{localStorage.setItem('ruigo-karuta',JSON.stringify(cfg));}catch(e){}}
+function saveBest(){try{localStorage.setItem('ruigo-karuta-best',JSON.stringify(best));}catch(e){}}
+function saveLocalRank(){try{localStorage.setItem('ruigo-karuta-rank',JSON.stringify(localRank));}catch(e){}}
+function fmt(ms){return (ms/1000).toFixed(1)+'秒';}
+function fmtSec(s){return Number(s).toFixed(1)+'秒';}
+function cleanName(s){return String(s==null?'':s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,12);}
+
+/* ---------- ranking: spreadsheet when connected, this browser otherwise ---------- */
+var remoteRank=null,rankState=SHEET?'loading':'local';
+function cleanRank(r){
+  var out={};
+  KEYS.forEach(function(k){
+    out[k]={};
+    COUNTS.forEach(function(c){
+      var list=(r&&r[k]&&Array.isArray(r[k][c]))?r[k][c]:[];
+      out[k][c]=list.filter(function(x){return x&&isFinite(Number(x.sec));}).slice(0,10).map(function(x){
+        return {name:cleanName(x.name)||'名無し',sec:Number(x.sec),miss:Math.max(0,Math.floor(Number(x.miss))||0)};
+      });
+    });
+  });
+  return out;
+}
+function currentRank(){return rankState==='remote'?remoteRank:localRank;}
+function renderRank(){
+  var n=cfg.n,box=$('#rank3');
+  $('#rank-sub').textContent='札の枚数 '+n+'枚の合計タイム（ミスの加算を含む）。短い順に10位までです。';
+  var src=$('#rank-src');
+  if(rankState==='remote'){src.textContent='スプレッドシートの記録を表示しています。';}
+  else if(rankState==='loading'){src.textContent='スプレッドシートから読み込んでいます…';}
+  else if(rankState==='error'){src.textContent='スプレッドシートに接続できませんでした。この端末の記録を表示しています。';}
+  else{src.textContent='この端末に保存された記録を表示しています。';}
+  box.textContent='';
+  var rank=currentRank();
+  KEYS.forEach(function(k){
+    var d=el('div','rk');d.dataset.k=k;
+    d.appendChild(el('h3','',LVNAME[k]));
+    var list=(rank&&rank[k]&&rank[k][n])||[];
+    if(!list.length){d.appendChild(el('p','none','まだ記録がありません。'));}
+    else{
+      var ol=document.createElement('ol');
+      list.slice(0,10).forEach(function(r,i){
+        var li=document.createElement('li');
+        li.appendChild(el('span','no',String(i+1)));
+        li.appendChild(el('span','nm',r.name||'名無し'));
+        li.appendChild(el('span','sc',fmtSec(r.sec)));
+        if(r.miss>0)li.appendChild(el('span','ms','ミス '+r.miss+'回'));
+        ol.appendChild(li);
+      });
+      d.appendChild(ol);
+    }
+    box.appendChild(d);
+  });
+}
+function fetchJson(url,opts,ms){
+  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var t=ctl?setTimeout(function(){ctl.abort();},ms):null;
+  var o=Object.assign({},opts||{});if(ctl)o.signal=ctl.signal;
+  return fetch(url,o).then(function(r){if(t)clearTimeout(t);if(!r.ok)throw new Error('http '+r.status);return r.json();},
+    function(e){if(t)clearTimeout(t);throw e;});
+}
+function loadSheet(){
+  if(!SHEET)return;
+  fetchJson(SHEET,{method:'GET'},12000).then(function(res){
+    if(!res||!res.ok)throw new Error('bad response');
+    if(res.data)KEYS.forEach(function(k){var g=cleanGroups(res.data[k]);if(g)SHEETDATA[k]=g;});
+    remoteRank=cleanRank(res.ranking);rankState='remote';renderRank();
+  }).catch(function(){rankState='error';renderRank();});
+}
+
+/* ---------- menu ---------- */
+function bestKey(){return cfg.level+'-'+cfg.n;}
+function paintMenuNotes(){
+  $('#lv-note').textContent=LVNOTE[cfg.level];
+  var b=best[bestKey()];
+  $('#best-note').textContent=(typeof b==='number'&&isFinite(b))?'この設定の自己ベスト：'+fmt(b):'この設定の自己ベストはまだありません。';
+  renderRank();
+}
+$('#hint').checked=cfg.hint;
+$('#hint').addEventListener('change',function(){cfg.hint=$('#hint').checked;saveCfg();});
+function seg(id,key,conv){
+  var box=$(id);
+  function paint(){Array.prototype.forEach.call(box.children,function(b){b.setAttribute('aria-pressed',String(conv(b.dataset.v)===cfg[key]));});paintMenuNotes();}
+  box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cfg[key]=conv(b.dataset.v);saveCfg();paint();});
+  paint();
+}
+seg('#seg-n','n',Number);
+seg('#seg-lv','level',String);
+
+/* ---------- game ---------- */
+var G=null,timers=[],tick=null,cardEls=[],plEl=null;
+function clearTimers(){timers.forEach(clearTimeout);timers=[];if(tick){clearInterval(tick);tick=null;}}
+
+function startGame(){
+  clearTimers();
+  var b=build(cfg.n,cfg.level);
+  G={n:cfg.n,level:cfg.level,rounds:b.rounds,
+     cards:b.cards.map(function(c){return {text:c.text,gid:c.gid,taken:false};}),
+     r:0,turnStart:0,wrong:0,wrongSet:{},locked:true,over:false,total:0,miss:0,taken:0,times:[],registered:false,posting:false};
+  var board=$('#board');board.textContent='';
+  var d=el('div','pl on');d.dataset.p=0;
+  var nm=el('div','nm',LVNAME[G.level]+'　'+G.n+'枚');
+  var tm=el('div','tm','0.0秒'),mt=el('div','meta','');
+  d.appendChild(nm);d.appendChild(tm);d.appendChild(mt);board.appendChild(d);
+  plEl={tm:tm,meta:mt};
+  var grid=$('#grid');grid.textContent='';cardEls=[];
+  G.cards.forEach(function(c,i){
+    var b=el('button','fuda');b.type='button';b.appendChild(el('span','',c.text));
+    b.addEventListener('click',function(){onCard(i);});grid.appendChild(b);cardEls.push(b);
+  });
+  $('#grid').classList.add('mine');
+  $('#status').textContent='お題の類語の札を選んでください。';
+  show('game');
+  tick=setInterval(paintClock,100);
+  beginRound(0);
+}
+
+function beginRound(r){
+  if(!G||G.over)return;
+  if(r>=G.n){finish();return;}
+  G.r=r;G.wrong=0;G.wrongSet={};G.locked=false;
+  cardEls.forEach(function(b,i){
+    if(!G.cards[i].taken){b.classList.remove('wrong');var t=b.querySelector('.tag');if(t)t.remove();b.disabled=false;}
+  });
+  var rd=G.rounds[r];
+  $('#round-lab').textContent='お題　'+(r+1)+' / '+G.n;
+  $('#word').textContent=rd.prompt;
+  var sub=$('#sub');sub.className='sub';sub.textContent=cfg.hint?'意味のヒント：'+rd.ja:'';
+  G.turnStart=performance.now();
+  paintClock();
+}
+
+function curTime(){
+  var t=G.total;
+  if(!G.over&&!G.locked)t+=(performance.now()-G.turnStart)+G.wrong*PEN;
+  return t;
+}
+function paintClock(){
+  if(!G||!plEl)return;
+  plEl.tm.textContent=fmt(curTime());
+  plEl.meta.textContent='ミス '+G.miss+'　取り札 '+G.taken+' / '+G.n;
+}
+
+function onCard(i){
+  if(!G||G.over||G.locked)return;
+  if(G.cards[i].taken||G.wrongSet[i])return;
+  var t=Math.round(performance.now()-G.turnStart);
+  var card=G.cards[i],rd=G.rounds[G.r],b=cardEls[i];
+  if(card.gid!==rd.gid){
+    G.wrong++;G.wrongSet[i]=1;G.miss++;
+    b.classList.add('wrong');b.disabled=true;b.appendChild(el('span','tag','+5秒'));
+    paintClock();return;
+  }
+  G.locked=true;
+  var ms=t+G.wrong*PEN;
+  G.total+=ms;G.taken++;G.times.push({ms:ms,wrong:G.wrong});
+  card.taken=true;b.classList.remove('wrong');b.classList.add('taken');b.dataset.o=0;b.disabled=true;
+  var old=b.querySelector('.tag');if(old)old.remove();
+  b.appendChild(el('span','tag','OK'));
+  var sub=$('#sub');sub.className='sub ok';sub.textContent=rd.prompt+'  ≒  '+rd.answer+'　（'+rd.ja+'）　'+fmt(ms);
+  paintClock();
+  var r=G.r;
+  timers.push(setTimeout(function(){if(G&&G.r===r)beginRound(r+1);},1200));
+}
+
+function finish(){
+  G.over=true;clearTimers();paintClock();
+  $('#r-banner').textContent='合計 '+fmt(G.total);
+  var body=$('#r-body');body.textContent='';
+  function row(a,b){var tr=document.createElement('tr');[a,b].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td);});body.appendChild(tr);}
+  var key=G.level+'-'+G.n,prev=best[key];
+  var isBest=!(typeof prev==='number'&&isFinite(prev))||G.total<prev;
+  row('レベル',LVNAME[G.level]+'（'+G.n+'枚）');
+  row('合計タイム',fmt(G.total));
+  row('ミス',G.miss+'回（+'+(G.miss*5)+'秒）');
+  row('1問平均',fmt(G.total/G.n));
+  row('自己ベスト',fmt(isBest?G.total:prev));
+  $('#r-note').textContent=isBest?(typeof prev==='number'?'自己ベストを更新しました。':'この設定の最初の記録です。'):'自己ベストまであと '+fmt(G.total-prev)+'。';
+  if(isBest){best[key]=G.total;saveBest();}
+  $('#reg-name').value=cfg.name;
+  $('#reg-note').textContent=SHEET?'':'スプレッドシートは未接続です。登録するとこの端末のランキングに保存されます。';
+  $('#reg-note').className='note';
+  $('#b-reg').disabled=false;$('#reg-name').disabled=false;
+  var rv=$('#review');rv.textContent='';
+  G.rounds.forEach(function(rd,k){
+    var tm=G.times[k];
+    var li=document.createElement('li');
+    li.appendChild(el('span','k',String(k+1)));
+    var main=el('div','');
+    main.appendChild(el('div','w',rd.prompt+'  ≒  '+rd.answer));
+    main.appendChild(el('div','ja',rd.ja));
+    li.appendChild(main);
+    var t=el('div','t',tm?fmt(tm.ms):'-');
+    if(tm&&tm.wrong){t.appendChild(document.createElement('br'));t.appendChild(el('b','','ミス×'+tm.wrong));}
+    li.appendChild(t);
+    li.appendChild(el('div','oth','同じグループ：'+rd.all.join(' / ')));
+    rv.appendChild(li);
+  });
+  show('result');
+}
+
+/* ---------- registering a record ---------- */
+function regDone(msg,err){var n=$('#reg-note');n.textContent=msg;n.className='note'+(err?' err':'');}
+function addLocal(name){
+  var k=G.level,c=G.n;
+  localRank[k]=localRank[k]||{};
+  var list=(localRank[k][c]||[]).concat([{name:name,sec:Math.round(G.total/100)/10,miss:G.miss}]);
+  list.sort(function(a,b){return a.sec-b.sec;});
+  localRank[k][c]=list.slice(0,10);
+  saveLocalRank();
+}
+$('#b-reg').addEventListener('click',function(){
+  if(!G||!G.over||G.registered||G.posting)return;
+  var name=cleanName($('#reg-name').value)||'名無し';
+  cfg.name=name==='名無し'?'':name;saveCfg();
+  function done(){G.registered=true;G.posting=false;$('#b-reg').disabled=true;$('#reg-name').disabled=true;}
+  if(!SHEET||rankState!=='remote'){
+    addLocal(name);done();
+    regDone(SHEET?'スプレッドシートに接続できなかったので、この端末のランキングに登録しました。':'この端末のランキングに登録しました。');
+    renderRank();return;
+  }
+  G.posting=true;$('#b-reg').disabled=true;regDone('送信しています…');
+  fetchJson(SHEET,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({level:G.level,n:G.n,name:name,ms:Math.round(G.total),miss:G.miss})},15000)
+  .then(function(res){
+    if(!res||!res.ok)throw new Error((res&&res.error)||'rejected');
+    if(res.ranking){remoteRank=cleanRank(res.ranking);}
+    done();regDone('ランキングに登録しました。トップページで確認できます。');renderRank();
+  }).catch(function(){
+    G.posting=false;$('#b-reg').disabled=false;
+    regDone('登録できませんでした。通信を確認して、もう一度押してください。',true);
+  });
+});
+
+$('#b-cpu').addEventListener('click',startGame);
+$('#b-again').addEventListener('click',startGame);
+$('#b-quit').addEventListener('click',toMenu);
+$('#b-menu').addEventListener('click',toMenu);
+function toMenu(){clearTimers();G=null;paintMenuNotes();show('menu');}
+
+loadSheet();
+})();
+
+</script>
+</body>
+</html>
